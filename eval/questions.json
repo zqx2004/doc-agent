@@ -1,0 +1,64 @@
+{
+  "docs": {
+    "handbook": "cb7c2c9de4",
+    "paper": "b880efb1ee",
+    "report": "a84dc56f80",
+    "notice": "b709553838",
+    "resume": "69778274d9"
+  },
+  "questions": [
+    {"id": "hb01", "doc": "handbook", "q": "毕业论文查重率要求是多少？", "contain": ["25"], "cite": ["相似比", "查重"]},
+    {"id": "hb02", "doc": "handbook", "q": "答辩委员会最少几个人？", "contain": ["5"], "cite": ["答辩委员会"]},
+    {"id": "hb03", "doc": "handbook", "q": "理工类毕业论文正文不少于多少字？", "contain": ["9000"], "cite": ["9000", "理工"]},
+    {"id": "hb04", "doc": "handbook", "q": "文管类毕业论文正文不少于多少字？", "contain": ["8000"], "cite": ["8000", "文管"]},
+    {"id": "hb05", "doc": "handbook", "q": "校级抽检的比例是多少？", "contain": ["5%"], "cite": ["5%", "抽检"]},
+    {"id": "hb06", "doc": "handbook", "q": "教育部抽检的比例是多少？", "contain": ["2%"], "cite": ["2%", "抽检"]},
+    {"id": "hb07", "doc": "handbook", "q": "参考文献著录执行什么标准？", "contain": ["GB/T 7714"], "cite": ["7714"]},
+    {"id": "hb08", "doc": "handbook", "q": "毕业论文（设计）是几个学分？", "contain": ["8"], "cite": ["学分"]},
+    {"id": "hb09", "doc": "handbook", "q": "参考文献不少于多少篇？", "contain": ["20"], "cite": ["参考文献"]},
+    {"id": "hb10", "doc": "handbook", "q": "论文正文字体字号和行距要求是什么？", "contain": ["小四", "22"], "cite": ["宋体", "行距"]},
+    {"id": "hb11", "doc": "handbook", "q": "指导教师评阅表的评分项目有哪些？", "contain": ["选题意义"], "cite": ["选题意义", "评阅"]},
+    {"id": "hb12", "doc": "handbook", "q": "对抽检结果有异议，多少天内可以申诉？", "contain": ["15"], "cite": ["申诉"]},
+
+    {"id": "pa01", "doc": "paper", "q": "最终部署的是哪个模型？", "contain": ["基线"], "cite": ["基线", "部署"]},
+    {"id": "pa02", "doc": "paper", "q": "同域环境下 mAP50 达到多少？", "contain": ["0.9"], "cite": ["mAP"]},
+    {"id": "pa03", "doc": "paper", "q": "用了哪些数据集？", "contain": ["PlantVillage"], "cite": ["PlantVillage"]},
+    {"id": "pa04", "doc": "paper", "q": "一共识别多少类病害？", "contain": ["38"], "cite": ["38", "类"]},
+    {"id": "pa05", "doc": "paper", "q": "论文用的核心检测网络是什么？", "contain": ["YOLOv8"], "cite": ["YOLOv8"]},
+    {"id": "pa06", "doc": "paper", "q": "论文尝试了哪个注意力模块？", "contain": ["CBAM"], "cite": ["CBAM"]},
+    {"id": "pa07", "doc": "paper", "q": "用的什么回归损失函数？", "contain": ["MPDIoU"], "cite": ["MPDIoU"]},
+    {"id": "pa08", "doc": "paper", "q": "跨域测试的准确率是多少？", "contain": ["93.8"], "cite": ["93.8", "跨域"]},
+    {"id": "pa09", "doc": "paper", "q": "评阅表里「设计与实现」占多少分？", "contain": ["40"], "cite": ["设计"]},
+    {"id": "pa10", "doc": "paper", "q": "论文为什么舍弃改进模型？", "contain": ["鲁棒", "基线"], "cite": ["鲁棒", "舍弃"]},
+
+    {"id": "rp01", "doc": "report", "q": "数据集按什么比例划分？", "contain": ["8:1:1"], "cite": ["8:1:1", "划分"]},
+    {"id": "rp02", "doc": "report", "q": "模型导出成什么格式给后端用？", "contain": ["ONNX"], "cite": ["ONNX"]},
+    {"id": "rp03", "doc": "report", "q": "后端用的什么语言和框架？", "contain": ["Java"], "cite": ["Java", "Spring"]},
+    {"id": "rp04", "doc": "report", "q": "登录后签发什么令牌做鉴权？", "contain": ["JWT"], "cite": ["JWT"]},
+    {"id": "rp05", "doc": "report", "q": "图像送进模型前缩放到多大？", "contain": ["640"], "cite": ["640"]},
+    {"id": "rp06", "doc": "report", "q": "训练集用的是什么数据集？", "contain": ["PlantVillage"], "cite": ["PlantVillage"]},
+    {"id": "rp07", "doc": "report", "q": "前端用什么库发请求？", "contain": ["Axios"], "cite": ["Axios"]},
+    {"id": "rp08", "doc": "report", "q": "部署用的基线模型训练了多少轮？", "contain": ["100"], "cite": ["100", "轮"]},
+
+    {"id": "nt01", "doc": "notice", "q": "秋季学期助学金什么时候发？", "contain": ["11月"], "cite": ["11月"]},
+    {"id": "nt02", "doc": "notice", "q": "秋季学期一次性发几个月的钱？", "contain": ["5"], "cite": ["5个月"]},
+    {"id": "nt03", "doc": "notice", "q": "社保卡金融功能在哪里激活？", "contain": ["银行"], "cite": ["银行"]},
+    {"id": "nt04", "doc": "notice", "q": "省内社保卡人社功能怎么线上激活？", "contain": ["四川人社"], "cite": ["四川人社"]},
+    {"id": "nt05", "doc": "notice", "q": "春季学期的助学金怎么发？", "contain": ["每月"], "cite": ["每月", "月底"]},
+
+    {"id": "rs01", "doc": "resume", "q": "这份简历应聘什么岗位？", "contain": ["java"], "cite": ["java", "岗位"]},
+    {"id": "rs02", "doc": "resume", "q": "简历里主要的项目是什么？", "contain": ["SpringBoot"], "cite": ["Spring", "博客"]},
+    {"id": "rs03", "doc": "resume", "q": "项目里用什么做身份鉴权？", "contain": ["JWT"], "cite": ["JWT"]},
+
+    {"id": "rf01", "doc": "handbook", "q": "学校食堂几点开门？", "refuse": true},
+    {"id": "rf02", "doc": "handbook", "q": "图书馆周末开放吗？", "refuse": true},
+    {"id": "rf03", "doc": "paper", "q": "作者的联系电话是多少？", "refuse": true},
+    {"id": "rf04", "doc": "paper", "q": "这个系统部署在什么服务器上？", "refuse": true},
+    {"id": "rf05", "doc": "notice", "q": "今年学费是多少？", "refuse": true},
+    {"id": "rf06", "doc": "notice", "q": "宿舍是几人间？", "refuse": true},
+    {"id": "rf07", "doc": "paper", "q": "这篇论文发表在哪本期刊上？", "refuse": true},
+    {"id": "rf08", "doc": "report", "q": "后端服务器的 IP 地址是什么？", "refuse": true},
+    {"id": "rf09", "doc": "resume", "q": "这个人的身高体重是多少？", "refuse": true},
+    {"id": "rf10", "doc": "handbook", "q": "学校有几个校区？", "refuse": true}
+  ]
+}

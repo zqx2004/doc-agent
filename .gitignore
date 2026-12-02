@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 环境与密钥
+.env
+.env.local
+.env.*.local
+
+# 用户数据（文档原文、数据库文件、日志）
+uploads/
+data/
+logs/
+*.log
+
+# 评测结果含文档原文，只保留题目集
+eval/*.json
+!eval/questions.json
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
+.DS_Store

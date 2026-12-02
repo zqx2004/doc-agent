@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文档问答智能体</title>
+<style>
+  :root { --ink:#1f2328; --head:#1f3864; --sub:#6b7280; --line:#e5e7eb; --bg:#f6f7f9; --accent:#2f5da8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Microsoft YaHei",system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:13px 22px; display:flex; align-items:center; gap:12px; }
+  header h1 { margin:0; font-size:16px; color:var(--head); }
+  header .hint { font-size:12px; color:var(--sub); }
+  main { display:grid; grid-template-columns:280px 1fr; gap:16px; padding:16px 22px; height:calc(100vh - 56px); }
+
+  .panel { background:#fff; border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; overflow:hidden; }
+
+  /* 左侧 */
+  #drop { margin:12px; border:1.5px dashed #c9d2e3; border-radius:10px; padding:18px 12px; text-align:center; font-size:13px; color:var(--sub); cursor:pointer; }
+  #drop.over { border-color:var(--accent); background:#f2f6ff; }
+  #drop b { color:var(--accent); }
+  #prog { margin:0 12px 10px; display:none; }
+  #prog .track { height:5px; background:#eef1f6; border-radius:3px; overflow:hidden; }
+  #prog .fill { height:100%; width:0; background:var(--accent); transition:width .15s linear; }
+  #prog .lbl { font-size:11px; color:var(--sub); margin-top:5px; display:flex; justify-content:space-between; }
+  .doc.deleted { opacity:.5; }
+  .doc.deleted .n { text-decoration:line-through; }
+  .summary .stale { font-size:11px; color:#b45309; background:#fffbeb; border:1px solid #fde68a;
+                    padding:6px 10px; border-radius:6px; margin:0 0 8px; }
+  #docs { flex:1; overflow-y:auto; padding:0 10px 10px; }
+  .doc { border:1px solid var(--line); border-radius:8px; padding:9px 10px; margin-bottom:8px; cursor:pointer; }
+  .doc:hover { border-color:#c9d2e3; }
+  .doc.active { border-color:var(--accent); background:#f5f8ff; }
+  .doc .n { font-size:13px; font-weight:600; line-height:1.4; word-break:break-all; }
+  .doc .m { font-size:11px; color:var(--sub); margin-top:3px; }
+  .doc .del { float:right; color:#b91c1c; font-size:11px; display:none; }
+  .doc:hover .del { display:inline; }
+
+  /* 右侧 */
+  #main .panel-hd { padding:10px 14px; border-bottom:1px solid var(--line); font-size:13px; color:var(--sub); display:flex; justify-content:space-between; align-items:center; }
+  #body { flex:1; overflow-y:auto; padding:16px; }
+  .empty { color:#9ca3af; font-size:13px; text-align:center; padding:60px 0; }
+
+  .summary { border:1px solid #dbe4f3; background:#f7faff; border-radius:10px; padding:14px 16px; margin-bottom:16px; }
+  .summary h3 { margin:0 0 8px; font-size:13px; color:var(--accent); letter-spacing:.5px; }
+  .summary .txt { font-size:14px; line-height:1.85; white-space:pre-wrap; }
+
+  .msg { margin-bottom:14px; }
+  .msg.u { text-align:right; }
+  .bubble { display:inline-block; max-width:86%; padding:10px 14px; border-radius:10px; font-size:14px; line-height:1.75; white-space:pre-wrap; text-align:left; }
+  .u .bubble { background:var(--head); color:#fff; }
+  .a .bubble { background:#fff; border:1px solid var(--line); }
+  .cites { margin-top:8px; font-size:12px; color:var(--sub); }
+  .cites details { margin-top:4px; }
+  .cites summary { cursor:pointer; color:var(--accent); }
+  .cite { border-left:3px solid #dbe4f3; padding:4px 8px; margin:6px 0; line-height:1.6; white-space:pre-wrap; }
+  .meta { font-size:11px; color:#9ca3af; margin-top:4px; }
+
+  #askbar { display:flex; gap:10px; padding:12px 14px; border-top:1px solid var(--line); }
+  #q { flex:1; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font-size:14px; outline:none; }
+  #q:focus { border-color:var(--accent); }
+  button { border:none; border-radius:8px; padding:11px 18px; font-size:14px; cursor:pointer; background:var(--accent); color:#fff; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button.ghost { background:#fff; border:1px solid var(--line); color:var(--sub); padding:6px 12px; font-size:12px; }
+  .chips { padding:0 14px 10px; display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { font-size:12px; border:1px solid var(--line); border-radius:999px; padding:5px 12px; cursor:pointer; color:var(--sub); background:#fff; }
+  .chip:hover { border-color:var(--accent); color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>文档问答智能体</h1>
+  <span class="hint">上传文档 → 自动总结 → 基于原文提问，答案带出处</span>
+  <span class="hint" id="usage" style="margin-left:auto"></span>
+  <span class="hint" style="opacity:.45;font-size:11px">v3.2-stream</span>
+</header>
+
+<main>
+  <aside class="panel">
+    <div id="drop" onclick="document.getElementById('file').click()">
+      拖入文件，或<b>点击上传</b><br><span style="font-size:11px">支持 docx / txt / md</span>
+    </div>
+    <input type="file" id="file" accept=".docx,.pdf,.txt,.md,.markdown" hidden onchange="onPick(event)">
+    <div id="prog">
+      <div class="track"><div class="fill" id="progfill"></div></div>
+      <div class="lbl"><span id="proglbl">准备中…</span><span id="progpct">0%</span></div>
+    </div>
+    <input id="search" placeholder="搜索文档名…" oninput="loadDocs()"
+           style="margin:0 12px 6px;width:calc(100% - 24px);padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px;outline:none">
+    <label style="display:flex;align-items:center;gap:5px;margin:0 12px 8px;font-size:11px;color:var(--sub);cursor:pointer">
+      <input type="checkbox" id="showDeleted" onchange="loadDocs()" style="cursor:pointer">
+      显示已删除
+    </label>
+    <div id="docs"></div>
+  </aside>
+
+  <section class="panel" id="main">
+    <div class="panel-hd">
+      <span id="docname">未选择文档</span>
+      <span>
+        <span id="status"></span>
+        <button class="ghost" id="btnSum" onclick="doSummary(true)" disabled>总结</button>
+      </span>
+    </div>
+    <div id="body"><div class="empty">先上传一份文档，左边点它就开始</div></div>
+    <div class="chips" id="chips" style="display:none">
+      <span class="chip" onclick="quick(this.textContent)">这份文档讲了什么</span>
+      <span class="chip" onclick="quick(this.textContent)">有哪些时间节点</span>
+      <span class="chip" onclick="quick(this.textContent)">我需要做什么</span>
+    </div>
+    <div id="askbar">
+      <input id="q" placeholder="针对这份文档提问，Enter 发送" onkeydown="if(event.key==='Enter') ask()" disabled>
+      <button id="btn" onclick="ask()" disabled>提问</button>
+    </div>
+  </section>
+</main>
+
+<script>
+let current = null;      // 当前文档对象
+let history = [];        // 多轮对话上下文
+let busy = false;
+let uploading = false;
+const bodyEl = document.getElementById('body');
+const docsEl = document.getElementById('docs');
+const qEl = document.getElementById('q');
+const btnEl = document.getElementById('btn');
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function esc(s) { return (s || '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+/* ---------------- 文档列表 ---------------- */
+async function loadDocs() {
+  const keyword = (document.getElementById('search')?.value || '').trim();
+  const showDeleted = !!document.getElementById('showDeleted')?.checked;
+  const r = await fetch('/api/docs?limit=100&q=' + encodeURIComponent(keyword)
+    + (showDeleted ? '&include_deleted=1' : ''));
+  const d = await r.json();
+  docsEl.innerHTML = '';
+  if (!d.docs || !d.docs.length) {
+    docsEl.appendChild(el('div', 'empty', keyword ? '没有匹配的文档' : '还没有文档'));
+    return;
+  }
+  d.docs.forEach(doc => {
+    const item = el('div', 'doc' + (current && current.id === doc.id ? ' active' : '')
+      + (doc.deleted ? ' deleted' : ''));
+    item.onclick = () => { if (!doc.deleted) selectDoc(doc.id); };
+
+    const act = el('span', 'del', doc.deleted ? '恢复' : '删除');
+    act.onclick = (e) => {
+      e.stopPropagation();
+      if (doc.deleted) restoreDoc(doc.id); else removeDoc(doc.id);
+    };
+    item.appendChild(act);
+
+    item.appendChild(el('div', 'n', doc.name));
+    let meta = `${doc.chars} 字 · ${doc.chunk_count} 段 · `;
+    if (doc.deleted) meta += '已删除';
+    else if (doc.summary_stale) meta += '总结待更新';
+    else meta += doc.has_summary ? '已总结' : '未总结';
+    item.appendChild(el('div', 'm', meta));
+    docsEl.appendChild(item);
+  });
+}
+
+async function restoreDoc(id) {
+  await fetch('/api/docs/' + id + '/restore', { method: 'POST' });
+  await loadDocs();
+  setStatus('已恢复');
+  setTimeout(() => setStatus(''), 1500);
+}
+
+/* ---------------- 上传 ---------------- */
+const drop = document.getElementById('drop');
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.add('over');
+}));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.remove('over');
+}));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); });
+drop.addEventListener('click', () => document.getElementById('file').click());
+
+function onPick(e) { if (e.target.files[0]) upload(e.target.files[0]); }
+
+function toBase64(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result.split(',')[1]);
+    fr.onerror = reject;
+    fr.readAsDataURL(file);
+  });
+}
+
+function showProgress(pct, text) {
+  const box = document.getElementById('prog');
+  box.style.display = 'block';
+  document.getElementById('progfill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  document.getElementById('proglbl').textContent = text;
+  document.getElementById('progpct').textContent = Math.round(pct) + '%';
+}
+
+function hideProgress(delay) {
+  setTimeout(() => {
+    document.getElementById('prog').style.display = 'none';
+    document.getElementById('progfill').style.width = '0%';
+  }, delay || 0);
+}
+
+// 用 XHR 而不是 fetch：只有 XHR 能拿到上传进度
+function uploadWithProgress(name, data, onDone, onFail) {
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload', true);
+  xhr.setRequestHeader('Content-Type', 'application/json');
+  xhr.timeout = 300000;
+
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable) {
+      // 上传占 10% ~ 80%
+      showProgress(10 + (e.loaded / e.total) * 70, '上传中…');
+    }
+  };
+  xhr.upload.onload = () => showProgress(82, '服务端解析中…');
+
+  xhr.onload = () => {
+    showProgress(95, '处理结果…');
+    let payload = {};
+    try { payload = JSON.parse(xhr.responseText); } catch (e) { payload = { error: '响应解析失败' }; }
+    if (xhr.status >= 200 && xhr.status < 300) onDone(payload);
+    else onFail(payload.error || ('HTTP ' + xhr.status));
+  };
+  xhr.onerror = () => onFail('网络错误');
+  xhr.ontimeout = () => onFail('上传超时（文件较大时请稍等或换小文件）');
+
+  xhr.send(JSON.stringify({ name, data }));
+}
+
+async function upload(file) {
+  if (uploading) return;
+  uploading = true;
+  const mb = (file.size / 1024 / 1024).toFixed(1);
+  showProgress(3, `读取文件 ${file.name}（${mb} MB）…`);
+
+  const finish = (delay) => { uploading = false; hideProgress(delay); };
+
+  try {
+    const data = await toBase64(file);
+    showProgress(10, `已读取，开始上传（${mb} MB）…`);
+
+    uploadWithProgress(file.name, data, async (d) => {
+      if (d.error) {
+        finish(1500);
+        alert('上传失败：' + d.error);
+        return;
+      }
+      showProgress(100, d.created ? '上传完成' : '已存在，正在打开…');
+      await loadDocs();
+      await selectDoc(d.doc.id);
+      finish(800);
+      if (d.created) await doSummary();
+    }, (msg) => {
+      finish(1500);
+      alert('上传失败：' + msg);
+    });
+  } catch (e) {
+    finish(1500);
+    alert('读取文件失败：' + e.message);
+  }
+}
+
+/* ---------------- 选择文档 ---------------- */
+async function selectDoc(id) {
+  try {
+    const r = await fetch('/api/docs?limit=200');
+    const d = await r.json();
+    const meta = (d.docs || []).find(x => x.id === id);
+    if (!meta) {
+      setStatus('文档不在列表里');
+      alert('这份文档当前不可见（可能已被删除）。请刷新页面或重新上传。');
+      return;
+    }
+
+    current = meta;
+    history = [];
+    document.getElementById('docname').textContent = meta.name;
+    qEl.disabled = false; btnEl.disabled = false;
+    const sumBtn = document.getElementById('btnSum');
+    sumBtn.disabled = false;
+    sumBtn.textContent = meta.summary ? '重新总结' : '总结';
+    document.getElementById('chips').style.display = 'flex';
+    bodyEl.innerHTML = '';
+    await loadDocs();
+
+    if (meta.summary) {
+      renderSummary(meta.summary);
+      if (meta.summary_stale) {
+        const tip = el('div', 'stale', '正文已更新，这份总结可能是旧的，建议点「重新总结」');
+        const box = bodyEl.querySelector('.summary');
+        if (box) box.insertBefore(tip, box.children[1] || null);
+      }
+    } else {
+      bodyEl.appendChild(el('div', 'empty', '这份文档还没总结，点右上角「总结」或直接提问'));
+      bodyEl.appendChild(emptySummaryBtn());
+    }
+  } catch (e) {
+    alert('打开文档失败：' + e.message);
+  }
+}
+
+function emptySummaryBtn() {
+  const b = el('div', '', '');
+  b.style.textAlign = 'center';
+  const btn = el('button', 'ghost', '生成总结');
+  btn.onclick = doSummary;
+  b.appendChild(btn);
+  return b;
+}
+
+/* ---------------- 总结 ---------------- */
+async function doSummary(force) {
+  if (!current) return;
+  setStatus('总结中…');
+
+  // 先把卡片摆好，后面边收边填
+  const old = bodyEl.querySelector('.summary');
+  if (old) old.remove();
+  const box = el('div', 'summary');
+  box.appendChild(el('h3', '', '内容要点'));
+  const txt = el('div', 'txt', '');
+  box.appendChild(txt);
+  bodyEl.insertBefore(box, bodyEl.firstChild);
+
+  try {
+    const resp = await fetch('/api/summarize/stream', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ doc_id: current.id, force: !!force })
+    });
+
+    // 已缓存时后端直接返回 JSON
+    const ctype = resp.headers.get('content-type') || '';
+    if (ctype.includes('application/json')) {
+      const d = await resp.json();
+      if (d.error) { alert(d.error); box.remove(); return; }
+      txt.textContent = d.summary || '';
+      current.summary = d.summary || '';
+      setStatus(d.cached ? '已缓存' : '完成');
+      return;
+    }
+
+    if (!resp.ok || !resp.body) {
+      const e = await resp.json().catch(() => ({ error: 'HTTP ' + resp.status }));
+      alert('总结失败：' + (e.error || resp.status));
+      box.remove();
+      return;
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    let done = false;
+
+    while (true) {
+      const { done: stop, value } = await reader.read();
+      if (stop) break;
+      buf += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, idx).trim();
+        buf = buf.slice(idx + 1);
+        if (!line) continue;
+        let msg;
+        try { msg = JSON.parse(line); } catch (e) { continue; }
+
+        if (msg.type === 'stage') {
+          setStatus(msg.message);
+        } else if (msg.type === 'delta') {
+          txt.textContent += msg.text;
+          bodyEl.scrollTop = bodyEl.scrollTop;   // 保持位置
+        } else if (msg.type === 'done') {
+          done = true;
+          current.summary = msg.summary || txt.textContent;
+          txt.textContent = current.summary || txt.textContent;
+          setStatus(`完成 · ${msg.tokens} tokens`);
+        } else if (msg.type === 'error') {
+          txt.textContent += (txt.textContent ? '\n' : '') + '[错误] ' + msg.message;
+        }
+      }
+    }
+
+    if (!txt.textContent) txt.textContent = '（没有生成内容）';
+    await loadDocs();
+    document.getElementById('btnSum').textContent = '重新总结';
+  } catch (e) {
+    alert('总结失败：' + e.message);
+    box.remove();
+  } finally {
+    setTimeout(() => setStatus(''), 3000);
+  }
+}
+
+function renderSummary(text) {
+  const box = el('div', 'summary');
+  box.appendChild(el('h3', '', '内容要点'));
+  box.appendChild(el('div', 'txt', text));
+  bodyEl.appendChild(box);
+}
+
+/* ---------------- 提问 ---------------- */
+function quick(t) { qEl.value = t; ask(); }
+
+async function ask() {
+  if (!current || busy) return;
+  const q = qEl.value.trim();
+  if (!q) return;
+  qEl.value = '';
+  busy = true; btnEl.disabled = true; btnEl.textContent = '思考中';
+
+  const u = el('div', 'msg u');
+  u.appendChild(el('div', 'bubble', q));
+  bodyEl.appendChild(u);
+  bodyEl.scrollTop = bodyEl.scrollHeight;
+
+  // 先放一个空气泡，边收边填
+  const a = el('div', 'msg a');
+  const bubble = el('div', 'bubble', '');
+  a.appendChild(bubble);
+  bodyEl.appendChild(a);
+
+  let meta = null, tokens = 0, answer = '';
+
+  try {
+    const resp = await fetch('/api/ask/stream', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ doc_id: current.id, question: q, history })
+    });
+
+    if (!resp.ok || !resp.body) {
+      const err = await resp.json().catch(() => ({ error: 'HTTP ' + resp.status }));
+      bubble.textContent = '请求失败：' + (err.error || resp.status);
+      return;
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+
+      let idx;
+      while ((idx = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, idx).trim();
+        buf = buf.slice(idx + 1);
+        if (!line) continue;
+        let msg;
+        try { msg = JSON.parse(line); } catch (e) { continue; }
+
+        if (msg.type === 'delta') {
+          bubble.textContent += msg.text;
+          bodyEl.scrollTop = bodyEl.scrollHeight;
+        } else if (msg.type === 'meta') {
+          meta = msg;
+        } else if (msg.type === 'done') {
+          tokens = msg.tokens || 0;
+          answer = bubble.textContent;
+        } else if (msg.type === 'error') {
+          bubble.textContent += (bubble.textContent ? '\n' : '') + '[错误] ' + msg.message;
+        }
+      }
+    }
+
+    if (bubble.textContent === '' && !answer) {
+      bubble.textContent = '（没有收到内容）';
+    }
+    answer = answer || bubble.textContent;
+
+    if (meta && meta.citations && meta.citations.length) {
+      const c = el('div', 'cites');
+      const det = el('details');
+      det.appendChild(el('summary', '', `查看依据（${meta.citations.length} 段）`));
+      meta.citations.forEach(x => {
+        const tag = x.is_table ? '（表格）' : '';
+        det.appendChild(el('div', 'cite', `[片段${x.id}]${tag} ${x.text}`));
+      });
+      c.appendChild(det);
+      a.appendChild(c);
+    }
+    a.appendChild(el('div', 'meta',
+      `${tokens} tokens · 上下文 ${meta ? meta.context_chars : '?'} 字 · ${meta ? meta.retrieval : ''}`));
+
+    history.push({ role: 'user', content: q });
+    history.push({ role: 'assistant', content: answer });
+    if (history.length > 8) history = history.slice(-8);
+  } catch (e) {
+    bubble.textContent = '提问失败：' + e.message;
+  } finally {
+    busy = false; btnEl.disabled = false; btnEl.textContent = '提问';
+    bodyEl.scrollTop = bodyEl.scrollHeight;
+  }
+}
+
+/* ---------------- 删除 ---------------- */
+async function removeDoc(id) {
+  if (!confirm('删除这份文档？')) return;
+  await fetch('/api/docs/' + id, { method: 'DELETE' });
+  if (current && current.id === id) {
+    current = null;
+    document.getElementById('docname').textContent = '未选择文档';
+    bodyEl.innerHTML = '<div class="empty">先上传一份文档，左边点它就开始</div>';
+    qEl.disabled = true; btnEl.disabled = true;
+    document.getElementById('chips').style.display = 'none';
+  }
+  loadDocs();
+}
+
+function setStatus(t) { document.getElementById('status').textContent = t; }
+
+async function loadUsage() {
+  try {
+    const r = await fetch('/api/stats');
+    const s = await r.json();
+    document.getElementById('usage').textContent =
+      `今日 ${s.today.calls} 次 · ${s.today.tokens} tokens`;
+  } catch (e) { /* 忽略 */ }
+}
+
+loadDocs();
+loadUsage();
+</script>
+</body>
+</html>
